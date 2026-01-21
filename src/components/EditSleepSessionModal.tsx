@@ -7,6 +7,7 @@ import {
   Button,
   Platform,
   TouchableOpacity,
+  TextInput,
 } from 'react-native';
 import { SleepSession } from '../utils/sleepSessions';
 
@@ -38,11 +39,14 @@ const EditSleepSessionModal: React.FC<Props> = ({
 
   // Android: on affiche le picker seulement quand on le demande
   const [pickerTarget, setPickerTarget] = useState<PickerTarget>(null);
+  const [note, setNote] = useState('');
+
 
   useEffect(() => {
     if (session) {
       setStart(session.start);
       setEnd(session.end);
+      setNote(session.note ?? '');
     } else {
       setStart(null);
       setEnd(null);
@@ -90,6 +94,7 @@ const EditSleepSessionModal: React.FC<Props> = ({
   onSave({
     startTimestamp: start.toISOString(),
     endTimestamp: end?.toISOString(),
+    note: note.trim() || undefined,
   });
 };
 
@@ -172,6 +177,17 @@ const EditSleepSessionModal: React.FC<Props> = ({
             />
           )}
 
+          <Text style={styles.label}>Note</Text>
+            <TextInput
+            value={note}
+            onChangeText={setNote}
+            placeholder="Ex: Réveil difficile, pleurs…"
+            maxLength={255}
+            multiline
+            style={styles.textArea}
+            />
+
+
           <View style={styles.actions}>
             <Button
               title="Annuler"
@@ -232,6 +248,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#eee',
   },
+  textArea: {
+  borderWidth: 1,
+  borderColor: '#ccc',
+  borderRadius: 6,
+  padding: 8,
+  minHeight: 60,
+},
+
 });
 
 export default EditSleepSessionModal;

@@ -114,28 +114,62 @@ const SleepEventsScreen: React.FC = () => {
     setEditingSession(null);
   };
 
-  const handleSaveEdit = async (payload: { startTimestamp?: string; endTimestamp?: string }) => {
-    if (!editingSession) return;
+  const handleSaveEdit = async (payload: {
+  startTimestamp?: string;
+  endTimestamp?: string;
+  note?: string;
+}) => {
+  if (!editingSession) return;
 
-    try {
-      setSubmitting(true);
+  try {
+    setSubmitting(true);
 
-      if (payload.startTimestamp && editingSession.startEventId) {
-        await updateSleepEvent(editingSession.startEventId, payload.startTimestamp);
-      }
-
-      if (payload.endTimestamp && editingSession.endEventId) {
-        await updateSleepEvent(editingSession.endEventId, payload.endTimestamp);
-      }
-
-      handleCloseEdit();
-      await loadData();
-    } catch {
-      alert('Erreur modification session');
-    } finally {
-      setSubmitting(false);
+    // ⏱️ START modifié ?
+    if (
+      payload.startTimestamp &&
+      editingSession.startEventId &&
+      payload.startTimestamp !== editingSession.start.toISOString()
+    ) {
+      await updateSleepEvent(editingSession.startEventId, {
+        timestamp: payload.startTimestamp,
+      });
     }
-  };
+
+    // ⏱️ END / NOTE (END_SLEEP)
+    if (editingSession.endEventId) {
+      const endPayload: {
+        timestamp?: string;
+        note?: string;
+      } = {};
+
+      if (
+        payload.endTimestamp &&
+        editingSession.end &&
+        payload.endTimestamp !== editingSession.end.toISOString()
+      ) {
+        endPayload.timestamp = payload.endTimestamp;
+      }
+
+      if (payload.note !== undefined) {
+        endPayload.note = payload.note;
+      }
+
+      // 👉 on appelle seulement si quelque chose a changé
+      if (Object.keys(endPayload).length > 0) {
+        await updateSleepEvent(editingSession.endEventId, endPayload);
+      }
+    }
+
+    handleCloseEdit();
+    await loadData();
+  } catch {
+    alert('Erreur modification session');
+  } finally {
+    setSubmitting(false);
+  }
+};
+
+
 
   if (loading) {
     return (
