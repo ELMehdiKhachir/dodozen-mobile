@@ -1,0 +1,22 @@
+# Expo / React Native
+node_modules/
+.expo/
+.expo-shared/
+
+# Build
+dist/
+web-build/
+
+# Env
+.env
+.env.*
+
+# Logs
+npm-debug.log*
+yarn-error.log*
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
