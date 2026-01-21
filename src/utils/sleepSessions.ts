@@ -9,6 +9,8 @@ export interface SleepSession {
   startEventId?: number;
   endEventId?: number;
   babyId: number;
+
+  note?: string;
 }
 
 const safeDate = (iso: string) => {
@@ -58,6 +60,7 @@ export const buildSleepSessions = (events: SleepEvent[]): SleepSession[] => {
         startEventId: currentStart.eventId,
         endEventId: ev.id,
         babyId: currentStart.babyId,
+        note: ev.note ?? undefined,
       });
 
       currentStart = null;

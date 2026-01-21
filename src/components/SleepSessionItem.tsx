@@ -51,6 +51,12 @@ const SleepSessionItem: React.FC<Props> = ({
       <Text style={styles.duration}>
         💤 {formatDuration(session.durationMin)}
       </Text>
+        {session.note && (
+        <Text style={styles.note}>
+            📝 {session.note}
+        </Text>
+        )}
+
 
       {!session.isOngoing && (
         <View style={styles.actions}>
@@ -83,6 +89,12 @@ const styles = StyleSheet.create({
   },
   edit: { color: '#007bff' },
   delete: { color: '#d9534f' },
+  note: {
+  marginTop: 4,
+  fontStyle: 'italic',
+  color: '#555',
+},
+
 });
 
 export default SleepSessionItem;

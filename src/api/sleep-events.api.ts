@@ -25,11 +25,9 @@ export const getSleepEvents = async (): Promise<SleepEvent[]> => {
 
 export const updateSleepEvent = async (
   eventId: number,
-  timestamp: string
+  payload: { timestamp?: string; note?: string }
 ) => {
-  return client.patch(`/sleep-events/${eventId}`, {
-    timestamp,
-  });
+  return client.patch(`/sleep-events/${eventId}`, payload);
 };
 
 export const deleteSleepSession = async (
