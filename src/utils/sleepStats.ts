@@ -24,38 +24,58 @@ export const getSessionDurationMin = (
 /**
  * Groupe les sessions par jour + calcule le total par jour
  */
-export const buildSleepDayStats = (
-  sessions: SleepSession[]
-): SleepDayStat[] => {
-  const map = new Map<string, SleepDayStat>();
+export const buildSleepDayStats = (sessions: SleepSession[]) => {
+  const now = new Date();
+  const startOfToday = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    now.getDate()
+  );
+  const last24h = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+
+  let todayTotal = 0;
+  let todayCount = 0;
+
+  let last24hTotal = 0;
+  let last24hCount = 0;
 
   sessions.forEach(session => {
-    const dateKey = session.start.toISOString().split('T')[0];
-
-    if (!map.has(dateKey)) {
-      map.set(dateKey, {
-        date: dateKey,
-        totalMinutes: 0,
-        sessions: [],
-      });
+    // ❗️IMPORTANT : on ignore les sessions en cours
+    if (session.isOngoing || !session.end || session.durationMin == null) {
+      return;
     }
 
-    const day = map.get(dateKey)!;
+    const start = session.start;
 
-    const duration = getSessionDurationMin(
-      session.start,
-      session.end
-    );
+    // 👉 Aujourd’hui
+    if (start >= startOfToday) {
+      todayTotal += session.durationMin;
+      todayCount += 1;
+    }
 
-    day.totalMinutes += duration;
-    day.sessions.push(session);
+    // 👉 Dernières 24h
+    if (start >= last24h) {
+      last24hTotal += session.durationMin;
+      last24hCount += 1;
+    }
   });
 
-  // Tri des jours (plus récent en premier)
-  return Array.from(map.values()).sort(
-    (a, b) => b.date.localeCompare(a.date)
-  );
+  return {
+    today: {
+      totalMinutes: todayTotal,
+      sessionsCount: todayCount,
+      averageSessionMinutes:
+        todayCount > 0 ? Math.round(todayTotal / todayCount) : 0,
+    },
+    last24h: {
+      totalMinutes: last24hTotal,
+      sessionsCount: last24hCount,
+      averageSessionMinutes:
+        last24hCount > 0 ? Math.round(last24hTotal / last24hCount) : 0,
+    },
+  };
 };
+
 
 /**
  * Format helper (ex: 125 -> "2h05")

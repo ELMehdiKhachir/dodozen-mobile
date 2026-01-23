@@ -27,6 +27,8 @@ export const updateSleepEvent = async (
   eventId: number,
   payload: { timestamp?: string; note?: string }
 ) => {
+
+  console.log(" eventId, payload PATCH /sleep-events", eventId, payload);
   return client.patch(`/sleep-events/${eventId}`, payload);
 };
 
@@ -37,4 +39,17 @@ export const deleteSleepSession = async (
   return client.delete('/sleep-events/session', {
     data: { startEventId, endEventId },
   });
+};
+
+// =====================
+// UPDATE SESSION (ATOMIQUE)
+// =====================
+export const updateSleepSession = async (payload: {
+  startEventId: number;
+  endEventId: number;
+  startTimestamp?: string;
+  endTimestamp?: string;
+  note?: string;
+}) => {
+  return client.patch('/sleep-events/session', payload);
 };

@@ -23,6 +23,7 @@ type Props = {
   onSave: (payload: {
     startTimestamp?: string;
     endTimestamp?: string;
+    note?: string;
   }) => void;
 };
 

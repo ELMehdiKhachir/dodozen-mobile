@@ -60,7 +60,7 @@ export const buildSleepSessions = (events: SleepEvent[]): SleepSession[] => {
         startEventId: currentStart.eventId,
         endEventId: ev.id,
         babyId: currentStart.babyId,
-        note: ev.note ?? undefined,
+        note: (ev as any).note ?? undefined,
       });
 
       currentStart = null;

@@ -1,7 +1,7 @@
 import client from './client';
 
 export interface Baby {
-  id: string;
+  id: number;
   name: string;
   birthDate: string;
 }

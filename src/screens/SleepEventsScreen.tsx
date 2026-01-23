@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -8,169 +8,59 @@ import {
   ScrollView,
 } from 'react-native';
 
-import { getBabies, Baby } from '../api/babies.api';
-import {
-  createSleepEvent,
-  getSleepEvents,
-  SleepEvent,
-  deleteSleepSession,
-  updateSleepEvent, // ✅ IMPORTANT
-} from '../api/sleep-events.api';
+import { SleepSession } from '../utils/sleepSessions';
 
-import { buildSleepSessions, SleepSession } from '../utils/sleepSessions';
+import { useSleepData } from '../hooks/useSleepData';
 
 import BabySelector from '../components/BabySelector';
 import SleepSessionsList from '../components/SleepSessionsList';
 import EditSleepSessionModal from '../components/EditSleepSessionModal';
+import SleepStatsCard from '../components/SleepStatsCard';
 
 const SleepEventsScreen: React.FC = () => {
-  const [events, setEvents] = useState<SleepEvent[]>([]);
-  const [babies, setBabies] = useState<Baby[]>([]);
-  const [selectedBabyId, setSelectedBabyId] = useState<number | null>(null);
+  // Utilisation du hook personnalisé pour la logique de données
+  // Source de vérité unique : events du backend
+  // Sessions et stats dérivées automatiquement via useMemo
+  const {
+    babies,
+    selectedBabyId,
+    setSelectedBabyId,
+    loading,
+    submitting,
+    sessions,
+    stats,
+    isSleeping,
+    groupedSessions,
+    handleToggleSleep,
+    handleDeleteSession,
+    handleEditSession,
+  } = useSleepData();
 
-  const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
-
+  // État local pour la modal d'édition (UI seulement)
   const [editingSession, setEditingSession] = useState<SleepSession | null>(null);
   const [editModalVisible, setEditModalVisible] = useState(false);
 
-  const loadData = async () => {
-    try {
-      const [allEvents, b] = await Promise.all([getSleepEvents(), getBabies()]);
-      setEvents(allEvents);
-      setBabies(b);
-
-      if (b.length && selectedBabyId === null) {
-        setSelectedBabyId(b[0].id);
-      }
-    } catch {
-      alert('Erreur chargement données');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // events du bébé sélectionné
-  const filteredEvents = useMemo(() => {
-    if (!selectedBabyId) return [];
-    return events.filter(e => e.babyId === selectedBabyId);
-  }, [events, selectedBabyId]);
-
-  // sessions calculées (source de vérité UI)
-  const sessions = useMemo(() => buildSleepSessions(filteredEvents), [filteredEvents]);
-
-  // ✅ Source de vérité du bouton : session en cours
-  const isSleeping = sessions.some(s => s.isOngoing === true);
-
-  const handleToggleSleep = async () => {
-    if (!selectedBabyId || submitting) return;
-
-    try {
-      setSubmitting(true);
-      const type = isSleeping ? 'END_SLEEP' : 'START_SLEEP';
-      await createSleepEvent(selectedBabyId, type);
-      await loadData();
-    } catch {
-      alert("Erreur création d'événement sommeil");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const handleDeleteSession = async (session: SleepSession) => {
-    if (!session.endEventId) {
-      alert('Impossible de supprimer une session en cours');
-      return;
-    }
-    if (!session.startEventId) {
-      alert('Session invalide (startEventId manquant)');
-      return;
-    }
-
-    try {
-      await deleteSleepSession(session.startEventId, session.endEventId);
-      await loadData();
-    } catch {
-      alert('Erreur suppression session');
-    }
-  };
-
-  const handleEditSession = (session: SleepSession) => {
-    if (session.isOngoing) {
-      alert('Impossible de modifier une session en cours');
-      return;
-    }
+  // Gestion de l'édition : ouvrir la modal
+  const handleEditSessionUI = (session: SleepSession) => {
+    if (session.isOngoing) return; // Pas d'édition pour les sessions en cours
     setEditingSession(session);
     setEditModalVisible(true);
   };
 
-  const handleCloseEdit = () => {
+  // Sauvegarde de l'édition : appeler le hook et fermer la modal
+  const handleSaveEdit = async (payload: {
+    startTimestamp?: string;
+    endTimestamp?: string;
+    note?: string;
+  }) => {
+    if (!editingSession) return;
+
+    await handleEditSession(editingSession, payload);
     setEditModalVisible(false);
     setEditingSession(null);
   };
 
-  const handleSaveEdit = async (payload: {
-  startTimestamp?: string;
-  endTimestamp?: string;
-  note?: string;
-}) => {
-  if (!editingSession) return;
-
-  try {
-    setSubmitting(true);
-
-    // ⏱️ START modifié ?
-    if (
-      payload.startTimestamp &&
-      editingSession.startEventId &&
-      payload.startTimestamp !== editingSession.start.toISOString()
-    ) {
-      await updateSleepEvent(editingSession.startEventId, {
-        timestamp: payload.startTimestamp,
-      });
-    }
-
-    // ⏱️ END / NOTE (END_SLEEP)
-    if (editingSession.endEventId) {
-      const endPayload: {
-        timestamp?: string;
-        note?: string;
-      } = {};
-
-      if (
-        payload.endTimestamp &&
-        editingSession.end &&
-        payload.endTimestamp !== editingSession.end.toISOString()
-      ) {
-        endPayload.timestamp = payload.endTimestamp;
-      }
-
-      if (payload.note !== undefined) {
-        endPayload.note = payload.note;
-      }
-
-      // 👉 on appelle seulement si quelque chose a changé
-      if (Object.keys(endPayload).length > 0) {
-        await updateSleepEvent(editingSession.endEventId, endPayload);
-      }
-    }
-
-    handleCloseEdit();
-    await loadData();
-  } catch {
-    alert('Erreur modification session');
-  } finally {
-    setSubmitting(false);
-  }
-};
-
-
-
+  // UI de chargement
   if (loading) {
     return (
       <View style={styles.container}>
@@ -181,12 +71,14 @@ const SleepEventsScreen: React.FC = () => {
 
   return (
     <ScrollView style={styles.container}>
+      {/* Sélecteur de bébé */}
       <BabySelector
         babies={babies}
         selectedBabyId={selectedBabyId}
         onSelect={setSelectedBabyId}
       />
 
+      {/* Bouton toggle sommeil */}
       <Button
         title={isSleeping ? 'Bébé se réveille ⏰' : 'Bébé s’endort 😴'}
         onPress={handleToggleSleep}
@@ -195,18 +87,24 @@ const SleepEventsScreen: React.FC = () => {
 
       <View style={{ height: 16 }} />
 
+      {/* Stats calculées automatiquement depuis les sessions */}
+      <SleepStatsCard stats={stats} />
+
+      {/* Titre historique */}
       <Text style={styles.title}>Historique des sessions</Text>
 
+      {/* Liste des sessions groupées par jour */}
       <SleepSessionsList
-        sessions={sessions}
+        groupedSessions={groupedSessions}
         onDelete={handleDeleteSession}
-        onEdit={handleEditSession}
+        onEdit={handleEditSessionUI}
       />
 
+      {/* Modal d'édition */}
       <EditSleepSessionModal
         visible={editModalVisible}
         session={editingSession}
-        onClose={handleCloseEdit}
+        onClose={() => setEditModalVisible(false)}
         onSave={handleSaveEdit}
       />
     </ScrollView>
