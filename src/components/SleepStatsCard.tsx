@@ -26,6 +26,16 @@ const StatBlock = ({
 );
 
 const SleepStatsCard: React.FC<Props> = ({ stats }) => {
+  if (!stats) {
+    return (
+      <View style={styles.card}>
+        <Text style={{ textAlign: 'center', color: '#666' }}>
+          Chargement des statistiques...
+        </Text>
+      </View>
+    );
+  }
+
   return (
     <View style={styles.card}>
       <StatBlock

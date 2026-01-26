@@ -23,6 +23,13 @@ export default function HomeScreen({ navigation }: Props) {
           onPress={() => navigation.navigate('SleepEvents')}
         />
       </View>
+
+      <View style={styles.button}>
+        <Button
+          title="Comparer le sommeil"
+          onPress={() => navigation.navigate('CompareSleep')}
+        />
+      </View>
     </View>
   );
 }

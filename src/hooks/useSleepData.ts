@@ -8,51 +8,7 @@ import {
   updateSleepSession,
 } from '../api/sleep-events.api';
 import { buildSleepSessions, SleepSession } from '../utils/sleepSessions';
-import { SleepStats } from '../api/sleep-stats.api';
-
-const calculateSleepStats = (sessions: SleepSession[]): SleepStats => {
-  const now = new Date();
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
-  // Pour "Dernières 24h" = journée d'avant complète
-  const yesterday = new Date(today);
-  yesterday.setDate(yesterday.getDate() - 1);
-  const endOfYesterday = new Date(yesterday);
-  endOfYesterday.setHours(23, 59, 59, 999);
-
-  const computeStats = (from: Date, to: Date) => {
-    let totalMinutes = 0;
-    let sessionsCount = 0;
-
-    sessions.forEach(s => {
-      const sessionStart = s.start;
-      const sessionEnd = s.end || now; // Pour ongoing, utiliser maintenant
-
-      const effectiveStart = sessionStart < from ? from : sessionStart;
-      const effectiveEnd = sessionEnd > to ? to : sessionEnd;
-
-      if (effectiveEnd > effectiveStart) {
-        const minutes = Math.floor(
-          (effectiveEnd.getTime() - effectiveStart.getTime()) / 60000
-        );
-
-        if (minutes > 0) {
-          totalMinutes += minutes;
-          sessionsCount += 1;
-        }
-      }
-    });
-
-    const averageSessionMinutes = sessionsCount > 0 ? Math.round(totalMinutes / sessionsCount) : 0;
-    return { totalMinutes, sessionsCount, averageSessionMinutes };
-  };
-
-  return {
-    today: computeStats(today, now),
-    last24h: computeStats(yesterday, endOfYesterday),
-  };
-};
+import { getAdvancedSleepStats, SleepStatsAdvanced } from '../api/sleep-stats.api';
 
 export const useSleepData = () => {
   const [events, setEvents] = useState<SleepEvent[]>([]);
@@ -60,19 +16,43 @@ export const useSleepData = () => {
   const [selectedBabyId, setSelectedBabyId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [advancedStats, setAdvancedStats] = useState<SleepStatsAdvanced | null>(null);
+  const [selectedDate, setSelectedDate] = useState(() => new Date()); // Aujourd'hui par défaut
 
   // Load data: events and babies
   const loadData = useCallback(async () => {
     try {
+      console.log('Loading data...');
       const [allEvents, b] = await Promise.all([getSleepEvents(), getBabies()]);
+      console.log('Loaded events:', allEvents.length, 'babies:', b.length);
       setEvents(allEvents);
       setBabies(b);
-    } catch {
+    } catch (error) {
+      console.error('Error loading data:', error);
       alert('Erreur chargement données');
     } finally {
       setLoading(false);
     }
   }, []);
+
+  // Load advanced stats for selected baby
+  const loadAdvancedStats = useCallback(async () => {
+    if (!selectedBabyId) {
+      console.log('No baby selected, skipping stats load');
+      setAdvancedStats(null);
+      return;
+    }
+
+    try {
+      console.log('Loading advanced stats for baby:', selectedBabyId);
+      const stats = await getAdvancedSleepStats(selectedBabyId);
+      console.log('Advanced stats loaded:', stats);
+      setAdvancedStats(stats);
+    } catch (error) {
+      console.error('Erreur chargement stats avancées:', error);
+      setAdvancedStats(null);
+    }
+  }, [selectedBabyId]);
 
   useEffect(() => {
     loadData();
@@ -80,20 +60,48 @@ export const useSleepData = () => {
 
   // Set default baby when babies loaded
   useEffect(() => {
-    if (babies.length && selectedBabyId === null) {
+    console.log('useEffect babies:', babies.length, 'selectedBabyId:', selectedBabyId, 'loading:', loading);
+    if (babies.length > 0 && selectedBabyId === null && !loading) {
+      console.log('Setting default baby to:', babies[0].id);
       setSelectedBabyId(babies[0].id);
     }
-  }, [babies, selectedBabyId]);
+  }, [babies, selectedBabyId, loading]);
+
+  // Load advanced stats when baby changes
+  useEffect(() => {
+    loadAdvancedStats();
+  }, [loadAdvancedStats]);
 
   // Derivations
   const filteredEvents = useMemo(() => {
     if (!selectedBabyId) return [];
-    return events.filter(e => e.babyId === selectedBabyId);
+    const filtered = events.filter(e => e.babyId === selectedBabyId);
+    console.log('filteredEvents for baby', selectedBabyId, ':', filtered.length, 'events');
+    return filtered;
   }, [events, selectedBabyId]);
 
-  const sessions = useMemo(() => buildSleepSessions(filteredEvents), [filteredEvents]);
+  const sessions = useMemo(() => {
+    const builtSessions = buildSleepSessions(filteredEvents);
+    console.log('sessions built:', builtSessions.length, 'sessions');
+    return builtSessions;
+  }, [filteredEvents]);
 
-  const stats = useMemo(() => calculateSleepStats(sessions), [sessions]);
+  // Use advanced stats from backend instead of local calculation
+  const stats = useMemo(() => {
+    if (!advancedStats) return null;
+    return {
+      today: {
+        totalMinutes: advancedStats.today.totalMinutes,
+        sessionsCount: advancedStats.today.sessionsCount,
+        averageSessionMinutes: advancedStats.today.averageSessionMinutes,
+      },
+      last24h: {
+        totalMinutes: advancedStats.last24h.totalMinutes,
+        sessionsCount: advancedStats.last24h.sessionsCount,
+        averageSessionMinutes: advancedStats.last24h.averageSessionMinutes,
+      },
+    };
+  }, [advancedStats]);
 
   const isSleeping = sessions.some(s => s.isOngoing);
 
@@ -115,6 +123,7 @@ export const useSleepData = () => {
       setSubmitting(true);
       await createSleepEvent(selectedBabyId, isSleeping ? 'END_SLEEP' : 'START_SLEEP');
       await loadData();
+      await loadAdvancedStats();
     } finally {
       setSubmitting(false);
     }
@@ -126,6 +135,7 @@ export const useSleepData = () => {
     try {
       await deleteSleepSession(session.startEventId, session.endEventId);
       await loadData();
+      await loadAdvancedStats();
     } catch {
       alert('Erreur suppression session');
     }
@@ -148,6 +158,7 @@ export const useSleepData = () => {
         note: payload.note,
       });
       await loadData();
+      await loadAdvancedStats();
     } finally {
       setSubmitting(false);
     }
@@ -161,6 +172,9 @@ export const useSleepData = () => {
     submitting,
     sessions,
     stats,
+    advancedStats,
+    selectedDate,
+    setSelectedDate,
     isSleeping,
     groupedSessions,
     handleToggleSleep,
