@@ -7,6 +7,7 @@ import {
   StyleSheet,
   KeyboardAvoidingView,
   Platform,
+  SafeAreaView,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { login } from '../auth/auth.service';
@@ -24,66 +25,68 @@ export default function LoginScreen() {
     const success = await login(email.trim(), password);
     setLoading(false);
     if (success) {
-      navigation.replace('Home');
+      navigation.replace('Main');
     } else {
       setMessage('Login failed.');
     }
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      {/* Background layers */}
-      <View style={styles.bgLayer} />
-      <View style={[styles.bgLayer, styles.bgLayerBlur]} />
+    <SafeAreaView style={styles.container}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        {/* Background layers */}
+        <View style={styles.bgLayer} />
+        <View style={[styles.bgLayer, styles.bgLayerBlur]} />
 
-      <View style={styles.content}>
-        <Text style={styles.title}>Login</Text>
+        <View style={styles.content}>
+          <Text style={styles.title}>Login</Text>
 
-        <View style={styles.formCard}>
-          <View style={styles.inputWrapper}>
-            <Text style={styles.inputIcon}>✉️</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Email"
-              placeholderTextColor="rgba(0,0,0,0.35)"
-              value={email}
-              onChangeText={setEmail}
-              keyboardType="email-address"
-              autoCapitalize="none"
-            />
+          <View style={styles.formCard}>
+            <View style={styles.inputWrapper}>
+              <Text style={styles.inputIcon}>✉️</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Email"
+                placeholderTextColor="rgba(0,0,0,0.35)"
+                value={email}
+                onChangeText={setEmail}
+                keyboardType="email-address"
+                autoCapitalize="none"
+              />
+            </View>
+
+            <View style={styles.inputWrapper}>
+              <Text style={styles.inputIcon}>🔒</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Password"
+                placeholderTextColor="rgba(0,0,0,0.35)"
+                secureTextEntry
+                value={password}
+                onChangeText={setPassword}
+              />
+            </View>
+
+            <TouchableOpacity
+              style={[styles.primaryButton, loading && styles.primaryButtonDisabled]}
+              onPress={handleLogin}
+              disabled={loading}
+            >
+              <Text style={styles.primaryButtonText}>{loading ? '...' : 'Login'}</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity onPress={() => navigation.navigate('Signup')} style={styles.linkButton}>
+              <Text style={styles.linkText}>Create account</Text>
+            </TouchableOpacity>
+
+            {message ? <Text style={styles.errorText}>{message}</Text> : null}
           </View>
-
-          <View style={styles.inputWrapper}>
-            <Text style={styles.inputIcon}>🔒</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Password"
-              placeholderTextColor="rgba(0,0,0,0.35)"
-              secureTextEntry
-              value={password}
-              onChangeText={setPassword}
-            />
-          </View>
-
-          <TouchableOpacity
-            style={[styles.primaryButton, loading && styles.primaryButtonDisabled]}
-            onPress={handleLogin}
-            disabled={loading}
-          >
-            <Text style={styles.primaryButtonText}>{loading ? '...' : 'Login'}</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity onPress={() => navigation.navigate('Signup')} style={styles.linkButton}>
-            <Text style={styles.linkText}>Create account</Text>
-          </TouchableOpacity>
-
-          {message ? <Text style={styles.errorText}>{message}</Text> : null}
         </View>
-      </View>
-    </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 

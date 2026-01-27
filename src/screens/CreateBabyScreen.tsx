@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, StyleSheet, Platform, TouchableOpacity, ScrollView, Alert } from 'react-native';
+import { View, Text, TextInput, StyleSheet, Platform, TouchableOpacity, ScrollView, Alert, SafeAreaView } from 'react-native';
 import { createBaby } from '../api/babies.api';
 
 let DateTimePicker: any = null;
@@ -11,11 +11,14 @@ interface Props {
   navigation: any;
 }
 
+const AVATAR_EMOJIS = ['👶', '👼', '🍼', '🐣', '🌟', '💫', '🎀', '🧸'];
+
 const CreateBabyScreen: React.FC<Props> = ({ navigation }) => {
   const [name, setName] = useState('');
   const [birthDate, setBirthDate] = useState(new Date());
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [selectedAvatar, setSelectedAvatar] = useState('👶');
 
   const onChangeDate = (event: any, selectedDate?: Date) => {
     setShowDatePicker(Platform.OS === 'ios');
@@ -70,36 +73,59 @@ const CreateBabyScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>👶 Ajouter un bébé</Text>
-        <Text style={styles.headerSubtitle}>Créons le profil de votre enfant</Text>
+    <SafeAreaView style={styles.container}>
+      <ScrollView showsVerticalScrollIndicator={false}>
+        <View style={styles.backgroundTop} />
+        <View style={styles.backgroundBottom} />
+
+        <View style={styles.hero}>
+        <Text style={styles.heroTitle}>Ajouter un bébé</Text>
+        <Text style={styles.heroSubtitle}>Créons le profil de votre enfant</Text>
       </View>
 
-      {/* Form Card */}
       <View style={styles.formCard}>
-        {/* Name Field */}
         <View style={styles.formGroup}>
-          <Text style={styles.label}>📝 Nom du bébé</Text>
-          <TextInput
-            style={[styles.input, name && styles.inputFilled]}
-            value={name}
-            onChangeText={setName}
-            placeholder="Ex: Emma, Léo, Marie..."
-            placeholderTextColor="#CCCCCC"
-            editable={!loading}
-          />
+          <Text style={styles.label}>Sélectionne un avatar</Text>
+          <View style={styles.avatarGrid}>
+            {AVATAR_EMOJIS.map((emoji) => (
+              <TouchableOpacity
+                key={emoji}
+                style={[
+                  styles.avatarButton,
+                  selectedAvatar === emoji && styles.avatarButtonSelected,
+                ]}
+                onPress={() => setSelectedAvatar(emoji)}
+                disabled={loading}
+              >
+                <Text style={styles.avatarEmoji}>{emoji}</Text>
+              </TouchableOpacity>
+            ))}
+          </View>
         </View>
 
-        {/* Birth Date Field */}
         <View style={styles.formGroup}>
-          <Text style={styles.label}>📅 Date de naissance</Text>
+          <Text style={styles.label}>Nom du bébé</Text>
+          <View style={styles.inputWrapper}>
+            <Text style={styles.inputIcon}>✏️</Text>
+            <TextInput
+              style={styles.input}
+              value={name}
+              onChangeText={setName}
+              placeholder="Ex: Emma, Léo, Marie..."
+              placeholderTextColor="rgba(0,0,0,0.35)"
+              editable={!loading}
+            />
+          </View>
+        </View>
+
+        <View style={styles.formGroup}>
+          <Text style={styles.label}>Date de naissance</Text>
           <TouchableOpacity
-            style={[styles.dateButton, !loading && styles.dateButtonActive]}
+            style={styles.dateButton}
             onPress={() => !loading && setShowDatePicker(true)}
             disabled={loading}
           >
+            <Text style={styles.dateIcon}>📅</Text>
             <Text style={styles.dateButtonText}>{formatDate(birthDate)}</Text>
           </TouchableOpacity>
         </View>
@@ -114,18 +140,21 @@ const CreateBabyScreen: React.FC<Props> = ({ navigation }) => {
           />
         )}
 
-        {/* Preview Card */}
         {name && (
           <View style={styles.previewCard}>
-            <Text style={styles.previewTitle}>👀 Aperçu</Text>
+            <Text style={styles.previewLabel}>Aperçu</Text>
             <View style={styles.previewContent}>
-              <Text style={styles.previewName}>{name}</Text>
-              <Text style={styles.previewAge}>{getAge()}</Text>
+              <View style={styles.previewAvatar}>
+                <Text style={styles.previewAvatarEmoji}>{selectedAvatar}</Text>
+              </View>
+              <View style={styles.previewInfo}>
+                <Text style={styles.previewName}>{name}</Text>
+                <Text style={styles.previewAge}>{getAge()}</Text>
+              </View>
             </View>
           </View>
         )}
 
-        {/* Submit Button */}
         <TouchableOpacity
           style={[
             styles.submitButton,
@@ -135,11 +164,10 @@ const CreateBabyScreen: React.FC<Props> = ({ navigation }) => {
           disabled={!name.trim() || loading}
         >
           <Text style={styles.submitButtonText}>
-            {loading ? '⏳ Création en cours...' : '✨ Créer le profil'}
+            {loading ? 'Création...' : 'Créer le profil'}
           </Text>
         </TouchableOpacity>
 
-        {/* Cancel Button */}
         <TouchableOpacity
           style={styles.cancelButton}
           onPress={() => navigation.goBack()}
@@ -149,123 +177,213 @@ const CreateBabyScreen: React.FC<Props> = ({ navigation }) => {
         </TouchableOpacity>
       </View>
 
-      {/* Tips Section */}
       <View style={styles.tipsSection}>
-        <Text style={styles.tipsTitle}>💡 Conseil</Text>
         <View style={styles.tipCard}>
           <Text style={styles.tipText}>
-            Une date de naissance précise vous permet de mieux suivre l'évolution du sommeil de votre bébé selon son âge.
+            💡 Une date de naissance précise permet de mieux suivre l'évolution du sommeil selon l'âge.
           </Text>
         </View>
       </View>
-    </ScrollView>
+
+      <View style={styles.spacer} />
+      </ScrollView>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8F9FA',
+    backgroundColor: '#F3F6FF',
   },
-  header: {
-    paddingHorizontal: 20,
-    paddingVertical: 20,
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E0E0E0',
+  backgroundTop: {
+    position: 'absolute',
+    top: -100,
+    right: -60,
+    width: 220,
+    height: 220,
+    backgroundColor: '#DCE9FF',
+    borderRadius: 160,
+    opacity: 0.7,
   },
-  headerTitle: {
+  backgroundBottom: {
+    position: 'absolute',
+    bottom: -80,
+    left: -50,
+    width: 200,
+    height: 200,
+    backgroundColor: '#E8F4FF',
+    borderRadius: 140,
+    opacity: 0.8,
+  },
+  hero: {
+    marginTop: 26,
+    marginHorizontal: 20,
+    padding: 20,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.9)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.7)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.08,
+    shadowRadius: 20,
+    elevation: 6,
+  },
+  heroTitle: {
     fontSize: 24,
-    fontWeight: 'bold',
-    color: '#1A1A1A',
-    marginBottom: 4,
+    fontWeight: '700',
+    color: '#1E293B',
   },
-  headerSubtitle: {
+  heroSubtitle: {
     fontSize: 14,
-    color: '#666666',
+    color: '#52607A',
+    marginTop: 4,
   },
   formCard: {
     margin: 20,
     padding: 20,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    elevation: 2,
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.8)',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 6,
   },
   formGroup: {
     marginBottom: 20,
   },
   label: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#1A1A1A',
-    marginBottom: 8,
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#1E293B',
+    marginBottom: 10,
+  },
+  avatarGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  avatarButton: {
+    width: 56,
+    height: 56,
+    borderRadius: 14,
+    backgroundColor: 'rgba(255,255,255,0.9)',
+    borderWidth: 2,
+    borderColor: 'rgba(0,0,0,0.06)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  avatarButtonSelected: {
+    borderColor: '#7CB7FF',
+    backgroundColor: 'rgba(124,183,255,0.15)',
+    shadowColor: '#7CB7FF',
+    shadowOpacity: 0.3,
+  },
+  avatarEmoji: {
+    fontSize: 28,
+  },
+  inputWrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.95)',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.05)',
+  },
+  inputIcon: {
+    fontSize: 16,
+    marginRight: 8,
   },
   input: {
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
-    borderRadius: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 16,
-    color: '#1A1A1A',
-    backgroundColor: '#FAFAFA',
-  },
-  inputFilled: {
-    borderColor: '#4CAF50',
-    backgroundColor: '#F1F8F5',
+    flex: 1,
+    fontSize: 15,
+    color: '#1E293B',
   },
   dateButton: {
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
-    borderRadius: 10,
-    paddingHorizontal: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,255,255,0.95)',
+    borderRadius: 12,
+    paddingHorizontal: 12,
     paddingVertical: 12,
-    backgroundColor: '#FAFAFA',
-    opacity: 0.6,
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.05)',
   },
-  dateButtonActive: {
-    opacity: 1,
+  dateIcon: {
+    fontSize: 16,
+    marginRight: 8,
   },
   dateButtonText: {
-    fontSize: 16,
-    color: '#1A1A1A',
+    fontSize: 15,
+    color: '#1E293B',
+    flex: 1,
   },
   previewCard: {
-    backgroundColor: '#F1F8F5',
-    borderRadius: 10,
+    backgroundColor: 'rgba(124,183,255,0.1)',
+    borderRadius: 14,
     padding: 16,
     marginBottom: 20,
-    borderLeftWidth: 4,
-    borderLeftColor: '#4CAF50',
+    borderWidth: 1,
+    borderColor: 'rgba(124,183,255,0.3)',
   },
-  previewTitle: {
-    fontSize: 12,
-    color: '#4CAF50',
-    marginBottom: 8,
-    fontWeight: '600',
+  previewLabel: {
+    fontSize: 11,
+    color: '#1E6AF2',
+    marginBottom: 10,
+    fontWeight: '700',
+    textTransform: 'uppercase',
   },
   previewContent: {
+    flexDirection: 'row',
     alignItems: 'center',
+  },
+  previewAvatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: 'rgba(124,183,255,0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  previewAvatarEmoji: {
+    fontSize: 24,
+  },
+  previewInfo: {
+    flex: 1,
   },
   previewName: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#1A1A1A',
-    marginBottom: 4,
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#1E293B',
+    marginBottom: 2,
   },
   previewAge: {
-    fontSize: 14,
-    color: '#666666',
+    fontSize: 13,
+    color: '#52607A',
   },
   submitButton: {
-    backgroundColor: '#FF6B6B',
-    borderRadius: 10,
-    paddingVertical: 14,
+    backgroundColor: '#7CB7FF',
+    height: 48,
+    borderRadius: 14,
     alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#7CB7FF',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.3,
+    shadowRadius: 16,
+    elevation: 4,
     marginBottom: 10,
   },
   submitButtonDisabled: {
@@ -274,41 +392,45 @@ const styles = StyleSheet.create({
   submitButtonText: {
     color: '#FFFFFF',
     fontSize: 16,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   cancelButton: {
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
-    borderRadius: 10,
-    paddingVertical: 12,
+    backgroundColor: 'rgba(0,0,0,0.03)',
+    height: 48,
+    borderRadius: 14,
     alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.06)',
   },
   cancelButtonText: {
-    color: '#666666',
+    color: '#5F6B7A',
     fontSize: 16,
     fontWeight: '600',
   },
   tipsSection: {
     marginHorizontal: 20,
-    marginBottom: 30,
-  },
-  tipsTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#1A1A1A',
-    marginBottom: 12,
+    marginBottom: 20,
   },
   tipCard: {
-    backgroundColor: '#FFF3E0',
-    borderRadius: 10,
-    padding: 14,
-    borderLeftWidth: 4,
-    borderLeftColor: '#FF9800',
+    backgroundColor: 'rgba(255,255,255,0.92)',
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.8)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    elevation: 4,
   },
   tipText: {
     fontSize: 13,
-    color: '#E65100',
+    color: '#1E293B',
     lineHeight: 20,
+  },
+  spacer: {
+    height: 20,
   },
 });
 

@@ -1,10 +1,24 @@
-import React from 'react';
-import { View, Text, StyleSheet, ScrollView } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, SafeAreaView } from 'react-native';
 import { useSleepData } from '../hooks/useSleepData';
 import BabySelector from '../components/BabySelector';
 import SleepAdvancedStatsCard from '../components/SleepAdvancedStatsCard';
+import BackgroundBubbles from '../components/BackgroundBubbles';
+import KPICard from '../components/KPICard';
+import { COLORS, SHADOWS, SPACING, RADIUS, TYPOGRAPHY } from '../theme';
+
+type Period = '7j' | '14j' | '30j' | 'all';
+
+const PERIODS = [
+  { id: '7j' as Period, label: '7 jours' },
+  { id: '14j' as Period, label: '14 jours' },
+  { id: '30j' as Period, label: '30 jours' },
+  { id: 'all' as Period, label: 'Tout' },
+];
 
 const SleepStatsScreen: React.FC = () => {
+  const [selectedPeriod, setSelectedPeriod] = useState<Period>('7j');
+  
   const {
     babies,
     selectedBabyId,
@@ -15,247 +29,305 @@ const SleepStatsScreen: React.FC = () => {
   const selectedBaby = babies.find(b => b.id === selectedBabyId);
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>📊 Statistiques du sommeil</Text>
-        <Text style={styles.headerSubtitle}>Suivi détaillé et tendances</Text>
-      </View>
+    <SafeAreaView style={styles.container}>
+      <BackgroundBubbles />
 
-      {/* Baby Selector */}
-      <View style={styles.selectorCard}>
-        <BabySelector
-          babies={babies}
-          selectedBabyId={selectedBabyId}
-          onSelect={setSelectedBabyId}
-        />
-      </View>
-
-      {/* Baby Info Card */}
-      {selectedBaby && (
-        <View style={styles.infoCard}>
-          <Text style={styles.infoEmoji}>👶</Text>
-          <Text style={styles.infoName}>{selectedBaby.name}</Text>
-          <Text style={styles.infoText}>
-            Analyse des données de sommeil en détail
-          </Text>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+        {/* Hero Section */}
+        <View style={styles.hero}>
+          <Text style={styles.heroTitle}>📊 Statistiques</Text>
+          <Text style={styles.heroSubtitle}>Suivez les tendances de sommeil</Text>
         </View>
-      )}
 
-      {/* Stats Card */}
-      <View style={styles.statsSection}>
-        <Text style={styles.sectionTitle}>📈 Vue d'ensemble</Text>
-        <SleepAdvancedStatsCard advancedStats={advancedStats} />
-      </View>
+        {/* Baby & Period Selector */}
+        <View style={styles.selectorCard}>
+          <View style={styles.selectorSection}>
+            <Text style={styles.selectorLabel}>👶 Bébé</Text>
+            <BabySelector
+              babies={babies}
+              selectedBabyId={selectedBabyId}
+              onSelect={setSelectedBabyId}
+            />
+          </View>
 
-      {/* Insights Section */}
-      <View style={styles.insightsSection}>
-        <Text style={styles.sectionTitle}>💡 Observations</Text>
-        
-        <View style={styles.insightCard}>
-          <Text style={styles.insightIcon}>🌙</Text>
-          <View style={styles.insightContent}>
-            <Text style={styles.insightTitle}>Sommeil nocturne</Text>
-            <Text style={styles.insightText}>
-              Durée moyenne de sommeil entre 20h et 8h du matin
-            </Text>
+          <View style={styles.selectorSection}>
+            <Text style={styles.selectorLabel}>📅 Période</Text>
+            <View style={styles.periodSelector}>
+              {PERIODS.map((period) => (
+                <TouchableOpacity
+                  key={period.id}
+                  style={[
+                    styles.periodButton,
+                    selectedPeriod === period.id && styles.periodButtonActive,
+                  ]}
+                  onPress={() => setSelectedPeriod(period.id)}
+                >
+                  <Text
+                    style={[
+                      styles.periodButtonText,
+                      selectedPeriod === period.id && styles.periodButtonTextActive,
+                    ]}
+                  >
+                    {period.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
           </View>
         </View>
 
-        <View style={styles.insightCard}>
-          <Text style={styles.insightIcon}>☀️</Text>
-          <View style={styles.insightContent}>
-            <Text style={styles.insightTitle}>Siestes diurnes</Text>
-            <Text style={styles.insightText}>
-              Sessions de sommeil pendant la journée
-            </Text>
+        {/* KPIs */}
+        <View style={styles.kpisContainer}>
+          <KPICard
+            icon="😴"
+            value={
+              advancedStats?.period?.totalMinutes 
+                ? `${Math.floor(advancedStats.period.totalMinutes / 60)}h${(advancedStats.period.totalMinutes % 60).toString().padStart(2, '0')}`
+                : '—'
+            }
+            label="Total sommeil"
+          />
+          <KPICard
+            icon="📊"
+            value={advancedStats?.period?.sessionsCount ?? '—'}
+            label="Nombre de sessions"
+          />
+          <KPICard
+            icon="⏱️"
+            value={
+              advancedStats?.period?.averageSessionMinutes 
+                ? `${Math.floor(advancedStats.period.averageSessionMinutes / 60)}h${(advancedStats.period.averageSessionMinutes % 60).toString().padStart(2, '0')}`
+                : '—'
+            }
+            label="Moyenne/session"
+          />
+          <KPICard
+            icon="🌙"
+            value={
+              advancedStats?.period?.longestSessionMinutes 
+                ? `${Math.floor(advancedStats.period.longestSessionMinutes / 60)}h${(advancedStats.period.longestSessionMinutes % 60).toString().padStart(2, '0')}`
+                : '—'
+            }
+            label="Session la plus longue"
+          />
+        </View>
+
+        {/* Graph Section */}
+        <View style={styles.graphCard}>
+          <Text style={styles.graphTitle}>📈 Tendances</Text>
+          <SleepAdvancedStatsCard advancedStats={advancedStats} />
+        </View>
+
+        {/* Insights */}
+        <View style={styles.insightsCard}>
+          <Text style={styles.insightsTitle}>💡 Observations</Text>
+          
+          <View style={styles.insightRow}>
+            <Text style={styles.insightIcon}>🌙</Text>
+            <View style={styles.insightContent}>
+              <Text style={styles.insightLabel}>Sommeil nocturne</Text>
+              <Text style={styles.insightText}>Durée moyenne entre 20h et 8h</Text>
+            </View>
+          </View>
+
+          <View style={styles.insightRow}>
+            <Text style={styles.insightIcon}>☀️</Text>
+            <View style={styles.insightContent}>
+              <Text style={styles.insightLabel}>Siestes diurnes</Text>
+              <Text style={styles.insightText}>Sessions durant la journée</Text>
+            </View>
+          </View>
+
+          <View style={styles.insightRow}>
+            <Text style={styles.insightIcon}>⏱️</Text>
+            <View style={styles.insightContent}>
+              <Text style={styles.insightLabel}>Régularité</Text>
+              <Text style={styles.insightText}>Horaire stable facilite l'endormissement</Text>
+            </View>
           </View>
         </View>
 
-        <View style={styles.insightCard}>
-          <Text style={styles.insightIcon}>⏱️</Text>
-          <View style={styles.insightContent}>
-            <Text style={styles.insightTitle}>Horaire régulier</Text>
-            <Text style={styles.insightText}>
-              Un horaire stable facilite l'endormissement
-            </Text>
+        {/* Tips */}
+        <View style={styles.tipsCard}>
+          <Text style={styles.tipsTitle}>💡 Conseils</Text>
+          
+          <View style={styles.tipRow}>
+            <View style={styles.tipBadge}>
+              <Text style={styles.tipBadgeText}>1</Text>
+            </View>
+            <View style={styles.tipContent}>
+              <Text style={styles.tipLabel}>Routine régulière</Text>
+              <Text style={styles.tipText}>Maintenez les mêmes heures de sommeil</Text>
+            </View>
           </View>
-        </View>
-      </View>
 
-      {/* Tips Section */}
-      <View style={styles.tipsSection}>
-        <Text style={styles.sectionTitle}>💡 Conseils</Text>
-        <View style={styles.tipCard}>
-          <Text style={styles.tipNumber}>1</Text>
-          <View style={styles.tipContent}>
-            <Text style={styles.tipTitle}>Routine régulière</Text>
-            <Text style={styles.tipText}>
-              Essayez de maintenir les mêmes heures de sommeil chaque jour
-            </Text>
+          <View style={styles.tipRow}>
+            <View style={styles.tipBadge}>
+              <Text style={styles.tipBadgeText}>2</Text>
+            </View>
+            <View style={styles.tipContent}>
+              <Text style={styles.tipLabel}>Environnement calme</Text>
+              <Text style={styles.tipText}>Chambre sombre et tranquille</Text>
+            </View>
+          </View>
+
+          <View style={styles.tipRow}>
+            <View style={styles.tipBadge}>
+              <Text style={styles.tipBadgeText}>3</Text>
+            </View>
+            <View style={styles.tipContent}>
+              <Text style={styles.tipLabel}>Suivi continu</Text>
+              <Text style={styles.tipText}>Les données aident à identifier les patterns</Text>
+            </View>
           </View>
         </View>
 
-        <View style={styles.tipCard}>
-          <Text style={styles.tipNumber}>2</Text>
-          <View style={styles.tipContent}>
-            <Text style={styles.tipTitle}>Environnement calme</Text>
-            <Text style={styles.tipText}>
-              Une chambre sombre et tranquille favorise le sommeil
-            </Text>
-          </View>
-        </View>
-
-        <View style={styles.tipCard}>
-          <Text style={styles.tipNumber}>3</Text>
-          <View style={styles.tipContent}>
-            <Text style={styles.tipTitle}>Suivi continu</Text>
-            <Text style={styles.tipText}>
-              Les données de cette semaine aident à identifier les patterns
-            </Text>
-          </View>
-        </View>
-      </View>
-    </ScrollView>
+        <View style={{ height: 40 }} />
+      </ScrollView>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8F9FA',
+    backgroundColor: COLORS.lightBg,
   },
-  header: {
-    paddingHorizontal: 20,
-    paddingVertical: 20,
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E0E0E0',
+  scrollContent: {
+    paddingHorizontal: SPACING.xl,
   },
-  headerTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#1A1A1A',
-    marginBottom: 4,
-  },
-  headerSubtitle: {
-    fontSize: 14,
-    color: '#666666',
-  },
-  selectorCard: {
-    margin: 20,
-    padding: 16,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    elevation: 2,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 3,
-  },
-  infoCard: {
-    marginHorizontal: 20,
-    marginBottom: 20,
-    padding: 20,
-    backgroundColor: '#F0F7FF',
-    borderRadius: 12,
+  hero: {
+    paddingTop: SPACING.lg,
+    paddingBottom: SPACING.xxl,
     alignItems: 'center',
-    borderLeftWidth: 4,
-    borderLeftColor: '#2196F3',
   },
-  infoEmoji: {
-    fontSize: 32,
-    marginBottom: 8,
+  heroTitle: TYPOGRAPHY.heroTitle,
+  heroSubtitle: TYPOGRAPHY.heroSubtitle,
+  selectorCard: {
+    backgroundColor: COLORS.glass,
+    borderRadius: RADIUS.xl,
+    padding: 18,
+    marginBottom: SPACING.xl,
+    ...SHADOWS.large,
   },
-  infoName: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#1A1A1A',
-    marginBottom: 4,
+  selectorSection: {
+    marginBottom: SPACING.lg,
   },
-  infoText: {
-    fontSize: 13,
-    color: '#666666',
+  selectorLabel: TYPOGRAPHY.cardLabel,
+  periodSelector: {
+    flexDirection: 'row',
+    gap: SPACING.md,
   },
-  statsSection: {
-    paddingHorizontal: 20,
-    marginBottom: 20,
+  periodButton: {
+    flex: 1,
+    paddingVertical: 10,
+    paddingHorizontal: SPACING.md,
+    backgroundColor: '#F0F4F8',
+    borderRadius: RADIUS.md,
+    alignItems: 'center',
   },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#1A1A1A',
-    marginBottom: 12,
+  periodButtonActive: {
+    backgroundColor: COLORS.primary,
   },
-  insightsSection: {
-    paddingHorizontal: 20,
-    marginBottom: 20,
+  periodButtonText: {
+    ...TYPOGRAPHY.buttonText,
+    color: COLORS.gray,
   },
-  insightCard: {
+  periodButtonTextActive: {
+    color: '#FFFFFF',
+  },
+  kpisContainer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: SPACING.md,
+    marginBottom: SPACING.xl,
+  },
+  graphCard: {
+    backgroundColor: COLORS.glass,
+    borderRadius: RADIUS.xl,
+    padding: 18,
+    marginBottom: SPACING.xl,
+    ...SHADOWS.large,
+  },
+  graphTitle: TYPOGRAPHY.sectionTitle,
+  insightsCard: {
+    backgroundColor: COLORS.glassLight,
+    borderRadius: RADIUS.xl,
+    padding: 18,
+    marginBottom: SPACING.xl,
+    ...SHADOWS.medium,
+  },
+  insightsTitle: TYPOGRAPHY.sectionTitle,
+  insightRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 10,
-    elevation: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
+    marginBottom: SPACING.md,
   },
   insightIcon: {
     fontSize: 20,
-    marginRight: 12,
-    marginTop: 2,
+    marginRight: SPACING.md,
+    marginTop: SPACING.sm,
   },
   insightContent: {
     flex: 1,
   },
-  insightTitle: {
+  insightLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#1A1A1A',
-    marginBottom: 2,
+    color: COLORS.dark,
+    marginBottom: SPACING.sm,
   },
   insightText: {
     fontSize: 12,
-    color: '#666666',
+    color: COLORS.lightGray,
     lineHeight: 18,
   },
-  tipsSection: {
-    paddingHorizontal: 20,
-    marginBottom: 30,
+  tipsCard: {
+    backgroundColor: 'rgba(255,251,240,0.9)',
+    borderRadius: RADIUS.xl,
+    padding: 18,
+    marginBottom: SPACING.xl,
+    borderWidth: 1,
+    borderColor: '#FFE4B3',
+    ...SHADOWS.medium,
   },
-  tipCard: {
+  tipsTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#E65100',
+    marginBottom: SPACING.lg,
+  },
+  tipRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    backgroundColor: '#FFF8E1',
-    borderRadius: 12,
-    padding: 14,
-    marginBottom: 10,
-    borderLeftWidth: 4,
-    borderLeftColor: '#FF9800',
+    marginBottom: SPACING.md,
   },
-  tipNumber: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#FF9800',
-    marginRight: 12,
-    minWidth: 24,
+  tipBadge: {
+    width: 28,
+    height: 28,
+    borderRadius: RADIUS.full,
+    backgroundColor: COLORS.warning,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: SPACING.md,
+  },
+  tipBadgeText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
   tipContent: {
     flex: 1,
   },
-  tipTitle: {
+  tipLabel: {
     fontSize: 14,
     fontWeight: '600',
     color: '#E65100',
-    marginBottom: 2,
+    marginBottom: SPACING.sm,
   },
   tipText: {
     fontSize: 12,
-    color: '#E65100',
+    color: '#F57C00',
     lineHeight: 18,
   },
 });

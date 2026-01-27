@@ -4,6 +4,9 @@
     "slug": "dodozen-mobile",
     "version": "1.0.0",
     "sdkVersion": "48.0.0",
+    "extra": {
+      "apiUrl": "http://10.0.2.2:3000"
+    },
     "platforms": ["ios", "android", "web"],
     "scheme": "dodozen",
     "orientation": "portrait",

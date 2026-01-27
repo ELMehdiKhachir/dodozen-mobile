@@ -5,7 +5,6 @@ import {
   getSleepEvents,
   SleepEvent,
   deleteSleepSession,
-  updateSleepSession,
 } from '../api/sleep-events.api';
 import { buildSleepSessions, SleepSession } from '../utils/sleepSessions';
 import { getAdvancedSleepStats, SleepStatsAdvanced } from '../api/sleep-stats.api';
@@ -89,7 +88,9 @@ export const useSleepData = () => {
   // Use advanced stats from backend instead of local calculation
   const stats = useMemo(() => {
     if (!advancedStats) return null;
+    const todayTotalHours = advancedStats.today.totalMinutes / 60;
     return {
+      totalHours: todayTotalHours, // For compatibility with screen code
       today: {
         totalMinutes: advancedStats.today.totalMinutes,
         sessionsCount: advancedStats.today.sessionsCount,

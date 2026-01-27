@@ -7,6 +7,7 @@ import {
   StyleSheet,
   KeyboardAvoidingView,
   Platform,
+  SafeAreaView,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { signup } from '../auth/auth.service';
@@ -26,78 +27,80 @@ export default function SignupScreen() {
     setLoading(false);
 
     if (result.success) {
-      navigation.replace('Home');
+      navigation.replace('Main');
     } else {
       setMessage(result.message || 'Inscription impossible.');
     }
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <View style={styles.bgLayer} />
-      <View style={[styles.bgLayer, styles.bgLayerAccent]} />
+    <SafeAreaView style={styles.container}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <View style={styles.bgLayer} />
+        <View style={[styles.bgLayer, styles.bgLayerAccent]} />
 
-      <View style={styles.content}>
-        <Text style={styles.title}>Créer un compte</Text>
-        <Text style={styles.subtitle}>Rejoignez Dodozen pour suivre le sommeil de bébé.</Text>
+        <View style={styles.content}>
+          <Text style={styles.title}>Créer un compte</Text>
+          <Text style={styles.subtitle}>Rejoignez Dodozen pour suivre le sommeil de bébé.</Text>
 
-        <View style={styles.formCard}>
-          <View style={styles.inputWrapper}>
-            <Text style={styles.inputIcon}>👶</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Nom complet"
-              placeholderTextColor="rgba(0,0,0,0.35)"
-              value={fullName}
-              onChangeText={setFullName}
-              autoCapitalize="words"
-            />
+          <View style={styles.formCard}>
+            <View style={styles.inputWrapper}>
+              <Text style={styles.inputIcon}>👶</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Nom complet"
+                placeholderTextColor="rgba(0,0,0,0.35)"
+                value={fullName}
+                onChangeText={setFullName}
+                autoCapitalize="words"
+              />
+            </View>
+
+            <View style={styles.inputWrapper}>
+              <Text style={styles.inputIcon}>✉️</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Email"
+                placeholderTextColor="rgba(0,0,0,0.35)"
+                value={email}
+                onChangeText={setEmail}
+                keyboardType="email-address"
+                autoCapitalize="none"
+              />
+            </View>
+
+            <View style={styles.inputWrapper}>
+              <Text style={styles.inputIcon}>🔒</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Mot de passe (6+ caractères)"
+                placeholderTextColor="rgba(0,0,0,0.35)"
+                secureTextEntry
+                value={password}
+                onChangeText={setPassword}
+              />
+            </View>
+
+            <TouchableOpacity
+              style={[styles.primaryButton, loading && styles.primaryButtonDisabled]}
+              onPress={handleSignup}
+              disabled={loading || !email || !password}
+            >
+              <Text style={styles.primaryButtonText}>{loading ? '...' : "S'inscrire"}</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity style={styles.linkButton} onPress={() => navigation.replace('Login')}>
+              <Text style={styles.linkText}>Déjà un compte ? Se connecter</Text>
+            </TouchableOpacity>
+
+            {message ? <Text style={styles.errorText}>{message}</Text> : null}
           </View>
-
-          <View style={styles.inputWrapper}>
-            <Text style={styles.inputIcon}>✉️</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Email"
-              placeholderTextColor="rgba(0,0,0,0.35)"
-              value={email}
-              onChangeText={setEmail}
-              keyboardType="email-address"
-              autoCapitalize="none"
-            />
-          </View>
-
-          <View style={styles.inputWrapper}>
-            <Text style={styles.inputIcon}>🔒</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Mot de passe (6+ caractères)"
-              placeholderTextColor="rgba(0,0,0,0.35)"
-              secureTextEntry
-              value={password}
-              onChangeText={setPassword}
-            />
-          </View>
-
-          <TouchableOpacity
-            style={[styles.primaryButton, loading && styles.primaryButtonDisabled]}
-            onPress={handleSignup}
-            disabled={loading || !email || !password}
-          >
-            <Text style={styles.primaryButtonText}>{loading ? '...' : "S'inscrire"}</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity style={styles.linkButton} onPress={() => navigation.replace('Login')}>
-            <Text style={styles.linkText}>Déjà un compte ? Se connecter</Text>
-          </TouchableOpacity>
-
-          {message ? <Text style={styles.errorText}>{message}</Text> : null}
         </View>
-      </View>
-    </KeyboardAvoidingView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 

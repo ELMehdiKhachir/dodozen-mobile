@@ -7,11 +7,15 @@ import {
   ActivityIndicator,
   TouchableOpacity,
   FlatList,
+  SafeAreaView,
 } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { getSleepComparison, SleepCompareResponse } from '../api/sleep-compare.api';
 import { getBabies } from '../api/babies.api';
 import BabySelectorMulti from '../components/BabySelectorMulti';
+import BackgroundBubbles from '../components/BackgroundBubbles';
+import MetricCard from '../components/MetricCard';
+import { COLORS, SHADOWS, SPACING, RADIUS, TYPOGRAPHY } from '../theme';
 
 type PeriodType = '7days' | '14days' | '30days' | 'custom';
 
@@ -75,44 +79,31 @@ export default function CompareSleepScreen() {
 
     return (
       <View style={styles.comparisonContainer}>
+        {/* Date Range */}
         {comparisonData.range?.from && comparisonData.range?.to && (
           <View style={styles.dateRangeCard}>
             <Text style={styles.dateRangeText}>
-              📅 {new Date(comparisonData.range.from).toLocaleDateString('fr-FR')} → {' '}
+              📅 {new Date(comparisonData.range.from).toLocaleDateString('fr-FR')} →{' '}
               {new Date(comparisonData.range.to).toLocaleDateString('fr-FR')}
             </Text>
           </View>
         )}
 
-        {/* Metrics Grid */}
+        {/* Metrics Cards */}
         <View style={styles.metricsSection}>
           <Text style={styles.sectionTitle}>📊 Résumé comparatif</Text>
-          <View style={styles.metricsGrid}>
-            {comparisonData.babies.map((baby, index) => (
-              <View key={baby.babyId} style={styles.metricCard}>
-                <View style={[styles.metricBorder, { borderLeftColor: getColorForIndex(index) }]}>
-                  <Text style={styles.metricBabyName}>{baby.name}</Text>
-                  
-                  <View style={styles.metricRow}>
-                    <Text style={styles.metricLabel}>Sommeil total</Text>
-                    <Text style={styles.metricValue}>
-                      {Math.floor(baby.totalMinutes / 60)}h {baby.totalMinutes % 60}m
-                    </Text>
-                  </View>
-                  
-                  <View style={styles.metricRow}>
-                    <Text style={styles.metricLabel}>Nombre de sessions</Text>
-                    <Text style={styles.metricValue}>{baby.sessionsCount}</Text>
-                  </View>
-                  
-                  <View style={styles.metricRow}>
-                    <Text style={styles.metricLabel}>Moyenne par session</Text>
-                    <Text style={styles.metricValue}>{baby.averageSessionMinutes}m</Text>
-                  </View>
-                </View>
-              </View>
-            ))}
-          </View>
+          {comparisonData.babies.map((baby, index) => (
+            <MetricCard
+              key={baby.babyId}
+              babyName={baby.name}
+              color={getColorForIndex(index)}
+              metrics={[
+                { label: 'Sommeil total', value: `${Math.floor(baby.totalMinutes / 60)}h ${baby.totalMinutes % 60}m` },
+                { label: 'Sessions', value: `${baby.sessionsCount}` },
+                { label: 'Moyenne/session', value: `${baby.averageSessionMinutes}m` },
+              ]}
+            />
+          ))}
         </View>
 
         {/* Daily Breakdown */}
@@ -120,17 +111,17 @@ export default function CompareSleepScreen() {
           <Text style={styles.sectionTitle}>📈 Détails quotidiens</Text>
           {comparisonData.babies.map((baby, index) => (
             <View key={baby.babyId} style={styles.babyDailyCard}>
-              <View style={[styles.babyDailyHeader, { borderLeftColor: getColorForIndex(index) }]}>
+              <View style={styles.babyDailyHeader}>
+                <View style={[styles.babyBadgeSmall, { backgroundColor: getColorForIndex(index) }]}>
+                  <Text style={styles.babyBadgeTextSmall}>👶</Text>
+                </View>
                 <Text style={styles.babyDailyTitle}>{baby.name}</Text>
                 <Text style={styles.dayCount}>{baby.sleepByDay.length} jours</Text>
               </View>
               
-              <FlatList
-                scrollEnabled={false}
-                data={baby.sleepByDay}
-                keyExtractor={item => item.date}
-                renderItem={({ item }) => (
-                  <View style={styles.dailyItem}>
+              <View style={styles.dailyList}>
+                {baby.sleepByDay.map((item) => (
+                  <View key={item.date} style={styles.dailyItem}>
                     <Text style={styles.dateText}>
                       {new Date(item.date).toLocaleDateString('fr-FR', {
                         month: 'short',
@@ -152,8 +143,8 @@ export default function CompareSleepScreen() {
                       {Math.floor(item.totalMinutes / 60)}h {item.totalMinutes % 60}m
                     </Text>
                   </View>
-                )}
-              />
+                ))}
+              </View>
             </View>
           ))}
         </View>
@@ -162,77 +153,83 @@ export default function CompareSleepScreen() {
   };
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>🔄 Comparer les bébés</Text>
-        <Text style={styles.headerSubtitle}>Analyser et comparer les données de sommeil</Text>
-      </View>
+    <SafeAreaView style={styles.container}>
+      {/* Background Bubbles */}
+      <BackgroundBubbles />
 
-      {/* Period Selector */}
-      <View style={styles.periodCard}>
-        <Text style={styles.cardLabel}>⏱️ Période d'analyse</Text>
-        <View style={styles.periodButtons}>
-          {(['7days', '14days', '30days', 'custom'] as PeriodType[]).map(p => (
-            <TouchableOpacity
-              key={p}
-              style={[styles.periodButton, period === p && styles.periodButtonActive]}
-              onPress={() => setPeriod(p)}
-            >
-              <Text
-                style={[
-                  styles.periodButtonText,
-                  period === p && styles.periodButtonTextActive,
-                ]}
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+        {/* Hero Section */}
+        <View style={styles.hero}>
+          <Text style={styles.heroTitle}>🔄 Comparer</Text>
+          <Text style={styles.heroSubtitle}>Analysez les données de sommeil</Text>
+        </View>
+
+        {/* Period Selector */}
+        <View style={styles.periodCard}>
+          <Text style={styles.cardLabel}>📅 Période d'analyse</Text>
+          <View style={styles.periodButtons}>
+            {(['7days', '14days', '30days', 'custom'] as PeriodType[]).map(p => (
+              <TouchableOpacity
+                key={p}
+                style={[styles.periodButton, period === p && styles.periodButtonActive]}
+                onPress={() => setPeriod(p)}
               >
-                {p === '7days'
-                  ? '7j'
-                  : p === '14days'
-                  ? '14j'
-                  : p === '30days'
-                  ? '30j'
-                  : 'Custom'}
-              </Text>
-            </TouchableOpacity>
-          ))}
+                <Text
+                  style={[
+                    styles.periodButtonText,
+                    period === p && styles.periodButtonTextActive,
+                  ]}
+                >
+                  {p === '7days'
+                    ? '7j'
+                    : p === '14days'
+                    ? '14j'
+                    : p === '30days'
+                    ? '30j'
+                    : 'Custom'}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
         </View>
-      </View>
 
-      {/* Baby Selector */}
-      <View style={styles.selectorCard}>
-        <Text style={styles.cardLabel}>👶 Sélectionner les bébés</Text>
-        <Text style={styles.selectedCount}>
-          {selectedBabyIds.length === 0 ? 'Aucun bébé sélectionné' : `${selectedBabyIds.length} bébé${selectedBabyIds.length > 1 ? 's' : ''} sélectionné${selectedBabyIds.length > 1 ? 's' : ''}`}
-        </Text>
-        <BabySelectorMulti
-          babies={babies}
-          selectedIds={selectedBabyIds}
-          onToggle={handleBabyToggle}
-        />
-      </View>
-
-      {/* Results */}
-      {selectedBabyIds.length === 0 ? (
-        <View style={styles.emptyState}>
-          <Text style={styles.emptyEmoji}>🍼</Text>
-          <Text style={styles.emptyStateTitle}>Sélectionnez des bébés</Text>
-          <Text style={styles.emptyStateText}>
-            Choisissez au moins un bébé pour commencer la comparaison
+        {/* Baby Selector */}
+        <View style={styles.selectorCard}>
+          <Text style={styles.cardLabel}>👶 Sélectionner les bébés</Text>
+          <Text style={styles.selectedCount}>
+            {selectedBabyIds.length === 0 ? 'Aucun bébé sélectionné' : `${selectedBabyIds.length} bébé${selectedBabyIds.length > 1 ? 's' : ''} sélectionné${selectedBabyIds.length > 1 ? 's' : ''}`}
           </Text>
+          <BabySelectorMulti
+            babies={babies}
+            selectedIds={selectedBabyIds}
+            onToggle={handleBabyToggle}
+          />
         </View>
-      ) : isLoading ? (
-        <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#FF6B6B" />
-          <Text style={styles.loadingText}>Chargement des données...</Text>
-        </View>
-      ) : error ? (
-        <View style={styles.errorContainer}>
-          <Text style={styles.errorText}>⚠️ Erreur lors du chargement des données</Text>
-        </View>
-      ) : (
-        renderBabyComparison()
-      )}
-    </ScrollView>
+
+        {/* Results */}
+        {selectedBabyIds.length === 0 ? (
+          <View style={styles.emptyState}>
+            <Text style={styles.emptyEmoji}>🍼</Text>
+            <Text style={styles.emptyStateTitle}>Sélectionnez des bébés</Text>
+            <Text style={styles.emptyStateText}>
+              Choisissez au moins un bébé pour commencer la comparaison
+            </Text>
+          </View>
+        ) : isLoading ? (
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="large" color="#7CB7FF" />
+            <Text style={styles.loadingText}>Chargement des données...</Text>
+          </View>
+        ) : error ? (
+          <View style={styles.errorContainer}>
+            <Text style={styles.errorText}>⚠️ Erreur lors du chargement des données</Text>
+          </View>
+        ) : (
+          renderBabyComparison()
+        )}
+        <View style={{ height: 40 }} />
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
@@ -244,280 +241,204 @@ const getColorForIndex = (index: number) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F8F9FA',
+    backgroundColor: COLORS.lightBg,
   },
-  header: {
-    paddingHorizontal: 20,
-    paddingVertical: 20,
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E0E0E0',
+  scrollContent: {
+    paddingHorizontal: SPACING.xl,
   },
-  headerTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#1A1A1A',
-    marginBottom: 4,
+  hero: {
+    paddingTop: SPACING.lg,
+    paddingBottom: SPACING.xxl,
+    alignItems: 'center',
   },
-  headerSubtitle: {
-    fontSize: 14,
-    color: '#666666',
-  },
+  heroTitle: TYPOGRAPHY.heroTitle,
+  heroSubtitle: TYPOGRAPHY.heroSubtitle,
   periodCard: {
-    margin: 20,
-    padding: 16,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    elevation: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
+    backgroundColor: COLORS.glass,
+    borderRadius: RADIUS.xl,
+    padding: 18,
+    marginBottom: SPACING.md,
+    ...SHADOWS.large,
   },
-  cardLabel: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#999999',
-    marginBottom: 12,
-    textTransform: 'uppercase',
-  },
+  cardLabel: TYPOGRAPHY.cardLabel,
   periodButtons: {
     flexDirection: 'row',
-    gap: 10,
+    gap: SPACING.sm,
   },
   periodButton: {
     flex: 1,
     paddingVertical: 10,
-    paddingHorizontal: 8,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#E0E0E0',
-    backgroundColor: '#FFFFFF',
+    paddingHorizontal: SPACING.sm,
+    borderRadius: RADIUS.md,
+    backgroundColor: '#F0F4F8',
   },
   periodButtonActive: {
-    backgroundColor: '#FF6B6B',
-    borderColor: '#FF6B6B',
+    backgroundColor: COLORS.primary,
   },
   periodButtonText: {
-    fontSize: 12,
-    color: '#666666',
+    fontSize: 13,
+    color: COLORS.gray,
     textAlign: 'center',
-    fontWeight: '500',
+    fontWeight: '600',
   },
   periodButtonTextActive: {
     color: '#FFFFFF',
-    fontWeight: '600',
   },
   selectorCard: {
-    marginHorizontal: 20,
-    marginBottom: 20,
-    padding: 16,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    elevation: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
+    backgroundColor: COLORS.glass,
+    borderRadius: RADIUS.xl,
+    padding: 18,
+    marginBottom: SPACING.xl,
+    ...SHADOWS.large,
   },
   selectedCount: {
     fontSize: 12,
-    color: '#FF6B6B',
-    marginBottom: 12,
-    fontWeight: '500',
+    color: COLORS.primary,
+    marginBottom: SPACING.md,
+    fontWeight: '600',
   },
   emptyState: {
-    marginHorizontal: 20,
-    marginVertical: 40,
-    paddingVertical: 40,
-    paddingHorizontal: 20,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
+    backgroundColor: COLORS.glassLight,
+    borderRadius: RADIUS.xl,
+    paddingVertical: 50,
+    paddingHorizontal: 30,
     alignItems: 'center',
-    elevation: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
+    ...SHADOWS.medium,
   },
   emptyEmoji: {
-    fontSize: 48,
-    marginBottom: 16,
+    fontSize: 56,
+    marginBottom: SPACING.lg,
   },
   emptyStateTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#1A1A1A',
-    marginBottom: 8,
+    fontSize: 18,
+    fontWeight: '700',
+    color: COLORS.dark,
+    marginBottom: SPACING.sm,
   },
   emptyStateText: {
-    fontSize: 13,
-    color: '#999999',
+    fontSize: 14,
+    color: COLORS.gray,
     textAlign: 'center',
     lineHeight: 20,
   },
   loadingContainer: {
-    marginHorizontal: 20,
-    marginVertical: 40,
+    backgroundColor: COLORS.glassLight,
+    borderRadius: RADIUS.xl,
     paddingVertical: 40,
-    paddingHorizontal: 20,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
+    paddingHorizontal: 30,
     alignItems: 'center',
-    elevation: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
+    ...SHADOWS.medium,
   },
   loadingText: {
     fontSize: 13,
-    color: '#666666',
-    marginTop: 12,
+    color: COLORS.gray,
+    marginTop: SPACING.md,
   },
   errorContainer: {
-    marginHorizontal: 20,
-    marginVertical: 20,
-    padding: 16,
-    backgroundColor: '#FFEBEE',
-    borderRadius: 12,
+    backgroundColor: 'rgba(255,107,107,0.1)',
+    borderRadius: RADIUS.md,
+    padding: SPACING.lg,
     borderLeftWidth: 4,
-    borderLeftColor: '#FF6B6B',
+    borderLeftColor: COLORS.danger,
   },
   errorText: {
-    color: '#C62828',
+    color: COLORS.danger,
     fontSize: 14,
-    fontWeight: '500',
+    fontWeight: '600',
   },
   comparisonContainer: {
-    paddingHorizontal: 20,
-    marginBottom: 30,
+    marginBottom: SPACING.xl,
   },
   dateRangeCard: {
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    backgroundColor: '#F0F7FF',
-    borderRadius: 8,
-    marginBottom: 20,
-    borderLeftWidth: 3,
-    borderLeftColor: '#2196F3',
+    backgroundColor: 'rgba(124,183,255,0.1)',
+    borderRadius: RADIUS.md,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.md,
+    marginBottom: SPACING.xl,
   },
   dateRangeText: {
-    fontSize: 12,
-    color: '#1565C0',
-    fontWeight: '500',
+    fontSize: 13,
+    color: COLORS.gray,
+    fontWeight: '600',
+    textAlign: 'center',
   },
   metricsSection: {
-    marginBottom: 24,
+    marginBottom: SPACING.xxl,
   },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#1A1A1A',
-    marginBottom: 12,
-  },
-  metricsGrid: {
-    gap: 12,
-  },
-  metricCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    overflow: 'hidden',
-    elevation: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
-  },
-  metricBorder: {
-    padding: 14,
-    borderLeftWidth: 4,
-  },
-  metricBabyName: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#1A1A1A',
-    marginBottom: 12,
-  },
-  metricRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 8,
-    paddingVertical: 4,
-  },
-  metricLabel: {
-    fontSize: 12,
-    color: '#999999',
-  },
-  metricValue: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#FF6B6B',
-  },
+  sectionTitle: TYPOGRAPHY.sectionTitle,
   dailyBreakdownSection: {
-    marginBottom: 24,
+    marginBottom: SPACING.xxl,
   },
   babyDailyCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
+    backgroundColor: COLORS.glass,
+    borderRadius: RADIUS.md,
     overflow: 'hidden',
-    marginBottom: 16,
-    elevation: 1,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.05,
-    shadowRadius: 2,
+    marginBottom: SPACING.lg,
+    ...SHADOWS.medium,
   },
   babyDailyHeader: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderLeftWidth: 4,
-    backgroundColor: '#FAFAFA',
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.md,
+    backgroundColor: 'rgba(243,246,255,0.5)',
     borderBottomWidth: 1,
-    borderBottomColor: '#E0E0E0',
+    borderBottomColor: 'rgba(0,0,0,0.05)',
+    gap: SPACING.md,
+  },
+  babyBadgeSmall: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  babyBadgeTextSmall: {
+    fontSize: 16,
   },
   babyDailyTitle: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#1A1A1A',
+    flex: 1,
+    fontSize: 15,
+    fontWeight: '700',
+    color: COLORS.dark,
   },
   dayCount: {
     fontSize: 12,
-    color: '#999999',
+    color: COLORS.gray,
+    fontWeight: '600',
+  },
+  dailyList: {
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.sm,
   },
   dailyItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    gap: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F0F0F0',
+    paddingVertical: SPACING.sm,
+    gap: SPACING.md,
   },
   dateText: {
     fontSize: 12,
-    color: '#999999',
+    color: COLORS.gray,
     width: 50,
-    fontWeight: '500',
+    fontWeight: '600',
   },
   sleepBar: {
     flex: 1,
-    height: 20,
-    backgroundColor: '#F0F0F0',
-    borderRadius: 4,
+    height: 24,
+    backgroundColor: '#F0F4F8',
+    borderRadius: RADIUS.md,
     overflow: 'hidden',
   },
   sleepBarFill: {
     height: '100%',
+    borderRadius: RADIUS.md,
   },
   sleepDuration: {
     fontSize: 12,
-    color: '#666666',
+    color: COLORS.dark,
     width: 70,
     textAlign: 'right',
-    fontWeight: '500',
+    fontWeight: '700',
   },
 });
