@@ -4,6 +4,11 @@ import { Platform } from 'react-native';
 import { getToken } from '../storage/token';
 
 const getBaseUrl = () => {
+  // Android emulator -> always use host machine via 10.0.2.2
+  if (Platform.OS === 'android' && Constants.isDevice === false) {
+    return 'http://10.0.2.2:3000';
+  }
+
   // 1) Allow override via Expo env variable if defined
   const envUrl = process.env.EXPO_PUBLIC_API_URL;
   if (envUrl) return envUrl;
@@ -20,7 +25,8 @@ const getBaseUrl = () => {
 
   // 4) Fallback per platform
   return Platform.select({
-    android: 'http://192.168.1.66:3000', // LAN IP for physical device
+    // Android emulator -> host machine via 10.0.2.2
+    android: 'http://10.0.2.2:3000',
     ios: 'http://localhost:3000',
     default: 'http://localhost:3000',
   });
@@ -28,7 +34,10 @@ const getBaseUrl = () => {
 
 const api = axios.create({
   baseURL: getBaseUrl(),
+  timeout: 15000,
 });
+
+console.log('[API] baseURL:', api.defaults.baseURL);
 
 api.interceptors.request.use(async (config) => {
   const token = await getToken();

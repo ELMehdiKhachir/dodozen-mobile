@@ -7,6 +7,8 @@ interface LoginResponse {
 
 export async function login(email: string, password: string): Promise<boolean> {
   try {
+    console.log('[Login] baseURL:', api.defaults.baseURL);
+    console.log('[Login] payload:', { email });
     const response = await api.post<LoginResponse>('/auth/login', { email, password });
     const token = response.data.access_token;
     if (token) {
@@ -15,7 +17,14 @@ export async function login(email: string, password: string): Promise<boolean> {
     }
     return false;
   } catch (error) {
-    console.error('Login failed:', error);
+    const err = error as any;
+    console.error('Login failed:', {
+      message: err?.message,
+      code: err?.code,
+      baseURL: api.defaults.baseURL,
+      responseStatus: err?.response?.status,
+      responseData: err?.response?.data,
+    });
     return false;
   }
 }

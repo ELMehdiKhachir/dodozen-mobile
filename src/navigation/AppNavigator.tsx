@@ -6,7 +6,7 @@ import { Text } from 'react-native';
 import SleepEventsScreen from '../screens/SleepEventsScreen';
 import SleepStatsScreen from '../screens/SleepStatsScreen';
 import CreateBabyScreen from '../screens/CreateBabyScreen';
-import CompareSleepScreen from '../screens/CompareSleepScreen';
+import EvolutionScreen from '../screens/EvolutionScreen';
 import SignupScreen from '../screens/SignupScreen';
 
 import LoginScreen from '../screens/LoginScreen';
@@ -23,7 +23,7 @@ export type MainTabParamList = {
   Home: undefined;
   SleepStats: undefined;
   SleepEvents: undefined;
-  CompareSleep: undefined;
+  Evolution: undefined;
 };
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
@@ -75,11 +75,11 @@ const MainTabs: React.FC = () => {
         }}
       />
       <Tab.Screen
-        name="CompareSleep"
-        component={CompareSleepScreen}
+        name="Evolution"
+        component={EvolutionScreen}
         options={{
-          tabBarLabel: 'Comparer',
-          tabBarIcon: ({ color }) => <Text style={{ fontSize: 20 }}>🔄</Text>,
+          tabBarLabel: 'Évolution',
+          tabBarIcon: ({ color }) => <Text style={{ fontSize: 20 }}>📈</Text>,
         }}
       />
     </Tab.Navigator>

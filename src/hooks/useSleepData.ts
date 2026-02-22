@@ -5,6 +5,7 @@ import {
   getSleepEvents,
   SleepEvent,
   deleteSleepSession,
+  updateSleepEvent,
 } from '../api/sleep-events.api';
 import { buildSleepSessions, SleepSession } from '../utils/sleepSessions';
 import { getAdvancedSleepStats, SleepStatsAdvanced } from '../api/sleep-stats.api';
@@ -122,7 +123,31 @@ export const useSleepData = () => {
 
     try {
       setSubmitting(true);
-      await createSleepEvent(selectedBabyId, isSleeping ? 'END_SLEEP' : 'START_SLEEP');
+      
+      if (isSleeping) {
+        // Arrêter le sommeil
+        await createSleepEvent(selectedBabyId, 'END_SLEEP');
+        await loadData();
+        
+        // Vérifier si la dernière session dure < 1 min et la supprimer
+        const updatedSessions = buildSleepSessions(
+          events.filter(e => e.babyId === selectedBabyId)
+        );
+        
+        if (updatedSessions.length > 0) {
+          const lastSession = updatedSessions[updatedSessions.length - 1];
+          if (!lastSession.isOngoing && (lastSession.durationMin ?? 0) < 1) {
+            // Supprimer la session de moins d'1 min
+            if (lastSession.startEventId && lastSession.endEventId) {
+              await deleteSleepSession(lastSession.startEventId, lastSession.endEventId);
+            }
+          }
+        }
+      } else {
+        // Démarrer le sommeil
+        await createSleepEvent(selectedBabyId, 'START_SLEEP');
+      }
+      
       await loadData();
       await loadAdvancedStats();
     } finally {
@@ -151,13 +176,22 @@ export const useSleepData = () => {
 
     try {
       setSubmitting(true);
-      await updateSleepSession({
-        startEventId: session.startEventId,
-        endEventId: session.endEventId,
-        startTimestamp: payload.startTimestamp,
-        endTimestamp: payload.endTimestamp,
-        note: payload.note,
-      });
+      // Update start event with new timestamp (but NOT note - note goes only to END_SLEEP)
+      if (payload.startTimestamp !== undefined) {
+        await updateSleepEvent(session.startEventId, {
+          timestamp: payload.startTimestamp,
+        });
+      }
+      // Update end event with new timestamp and/or note
+      if (payload.endTimestamp !== undefined || payload.note !== undefined) {
+        const endUpdatePayload: any = {};
+        if (payload.endTimestamp !== undefined) endUpdatePayload.timestamp = payload.endTimestamp;
+        if (payload.note !== undefined) endUpdatePayload.note = payload.note;
+        
+        if (Object.keys(endUpdatePayload).length > 0) {
+          await updateSleepEvent(session.endEventId, endUpdatePayload);
+        }
+      }
       await loadData();
       await loadAdvancedStats();
     } finally {

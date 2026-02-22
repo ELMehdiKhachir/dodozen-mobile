@@ -5,14 +5,27 @@
     "version": "1.0.0",
     "sdkVersion": "48.0.0",
     "extra": {
-      "apiUrl": "http://10.0.2.2:3000"
+      "apiUrl": "http://192.168.1.66:3000",
+      "eas": {
+        "projectId": "9e795b8d-f587-4362-a400-fdbe62af9542"
+      }
     },
-    "platforms": ["ios", "android", "web"],
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
     "scheme": "dodozen",
     "orientation": "portrait",
     "userInterfaceStyle": "dark",
+    "plugins": [
+      "expo-dev-client"
+    ],
     "updates": {
       "fallbackToCacheTimeout": 0
+    },
+    "android": {
+      "package": "com.elmehdi003.dodozenmobile"
     }
   }
 }
